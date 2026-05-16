@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>vc tava linda</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Cormorant Garamond',serif}
+#app{width:100%;height:100%;position:relative;overflow:hidden}
+canvas{display:block}
+
+/* === CENA 0 — TELA INICIAL === */
+#scene0{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000;z-index:100;cursor:pointer}
+#scene0 .title{font-family:'Cinzel',serif;color:#d4af37;font-size:1.4rem;letter-spacing:.3em;animation:pulse 2.5s ease-in-out infinite;text-align:center;padding:0 2rem}
+#scene0 .sub{color:#8a7a5a;font-size:.85rem;margin-top:1.2rem;letter-spacing:.15em;font-family:'Cormorant Garamond',serif;font-style:italic}
+@keyframes pulse{0%,100%{opacity:.4;text-shadow:0 0 10px #d4af3700}50%{opacity:1;text-shadow:0 0 30px #d4af3766,0 0 60px #d4af3733}}
+
+/* === CENA 1 — MICHELANGELO === */
+#scene1{position:absolute;inset:0;display:none;flex-direction:column;z-index:90}
+#scene1 canvas{width:100%;height:28%;min-height:140px;max-height:240px}
+#speechArea{flex:1;display:flex;flex-direction:column;background:linear-gradient(to bottom,#1a1510,#0e0b08);border-top:2px solid #3a3020;position:relative;min-height:0}
+#speechScroll{flex:1;overflow-y:scroll;padding:1.2rem 1.5rem 5.5rem;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}
+#speechText{color:#d4c8a0;font-size:1.1rem;line-height:1.8;font-family:'Cormorant Garamond',serif;white-space:pre-wrap;padding-bottom:1rem}
+#speechText .cursor{display:inline-block;width:2px;height:1.1em;background:#d4af37;margin-left:2px;animation:blink .6s step-end infinite;vertical-align:text-bottom}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+#continueBtn{position:absolute;bottom:1rem;right:1.5rem;background:#d4af37;color:#0e0b08;border:none;padding:.6rem 1.5rem;border-radius:2rem;font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.1em;display:none;cursor:pointer;box-shadow:0 2px 15px #d4af3744}
+
+/* === CENA 2 — ESCULTURA === */
+#scene2{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1510,#0e0b08);z-index:80}
+#scene2 canvas{touch-action:none}
+#chiselHint{position:absolute;bottom:2.5rem;color:#a09070;font-family:'Cinzel',serif;font-size:.75rem;letter-spacing:.15em;text-align:center;animation:pulse 2s ease-in-out infinite}
+#progressBar{position:absolute;top:1.5rem;left:50%;transform:translateX(-50%);width:60%;height:4px;background:#2a2518;border-radius:2px;overflow:hidden}
+#progressFill{width:0%;height:100%;background:linear-gradient(90deg,#d4af37,#f0d060);border-radius:2px;transition:width .3s}
+
+/* === CENA 3 — REVELAÇÃO + TROFÉU === */
+#scene3{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:#000;z-index:70}
+#scene3 canvas{width:100%;height:100%}
+
+/* === CENA 4 — FINAL === */
+#scene4{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#scene4 .bg{position:fixed;inset:0;background:radial-gradient(ellipse at center,#2a2010 0%,#0e0b05 100%)}
+#scene4 .content{position:relative;z-index:1;text-align:center;padding:3rem 2rem;max-width:400px}
+#scene4 .nome{font-family:'Cinzel',serif;color:#d4af37;font-size:2rem;letter-spacing:.2em;margin-bottom:1.5rem;text-shadow:0 0 40px #d4af3744}
+#scene4 .msg{color:#c8b888;font-family:'Cormorant Garamond',serif;font-size:1.1rem;line-height:1.8;font-style:italic;white-space:pre-wrap}
+#scene4 canvas{position:fixed;inset:0;pointer-events:none;z-index:2}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- CENA 0 -->
+  <div id="scene0">
+    <div class="title">TOQUE PARA COMEÇAR</div>
+    <div class="sub">uma homenagem especial</div>
+  </div>
+  <!-- CENA 1 -->
+  <div id="scene1">
+    <canvas id="atelierCanvas"></canvas>
+    <div id="speechArea">
+      <div id="speechScroll"><div id="speechText"></div></div>
+      <button id="continueBtn">CONTINUAR ▸</button>
+    </div>
+  </div>
+  <!-- CENA 2 -->
+  <div id="scene2">
+    <div id="progressBar"><div id="progressFill"></div></div>
+    <canvas id="sculptCanvas"></canvas>
+    <div id="chiselHint">⚒ toque no mármore para esculpir</div>
+  </div>
+  <!-- CENA 3 -->
+  <div id="scene3"><canvas id="revealCanvas"></canvas></div>
+  <!-- CENA 4 -->
+  <div id="scene4">
+    <div class="bg"></div>
+    <canvas id="finaleParticles"></canvas>
+    <div class="content">
+      <div class="nome">[NOME_DELA]</div>
+      <div class="msg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CONFIGURAÇÕES GLOBAIS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const PS = 3; // tamanho do pixel
+const W = window.innerWidth;
+const H = window.innerHeight;
+let music = null;
+let currentScene = 0;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PALETAS DE CORES
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const PAL_HER = {
+  hair1:'#1a1a1a', hair2:'#2a2222', hair3:'#0e0e0e',
+  skin:'#8B6547', skinL:'#A07850', skinD:'#7a5537', skinH:'#c4976c',
+  top:'#0a0a0a', topH:'#1a1a1a',
+  gold:'#d4af37', goldL:'#e8c84a', goldD:'#b8942a',
+  skirt:'#5a3a20', skirtL:'#6b4a30', skirtD:'#4a2e18', skirtH:'#7a5a3a',
+  blue:'#2a8aaa', blueL:'#3aa0c0',
+  glass:'#1a1a1a', lens:'#3a5a7a80', lensR:'#5a7a9a40',
+  eyeW:'#f0ece0', pupil:'#1a1010',
+  lip:'#a06050', lipD:'#8a5040'
+};
+const PAL_MARBLE = {
+  h:'#c8c4b8', m:'#b0aca0', l:'#e8e4dc', d:'#a8a4a0', dd:'#888480', s:'#d8d4c8'
+};
+const PAL_MICH = {
+  skin:'#c4956a', skinD:'#a87a55',
+  beard:'#e0d8d0', beardD:'#c0b8a8',
+  beret:'#4a3020', beretL:'#5a4030',
+  tunic:'#7a3828', tunicL:'#8a4838', tunicD:'#6a2818',
+  apron:'#6a5a4a', apronL:'#7a6a5a',
+  tool:'#a0a0a0', toolD:'#707070',
+  hair:'#c8c0b0'
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// FUNÇÕES AUXILIARES DE DESENHO
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function px(ctx,x,y,c,s=PS){ctx.fillStyle=c;ctx.fillRect(x*s,y*s,s,s)}
+function rect(ctx,x,y,w,h,c,s=PS){ctx.fillStyle=c;for(let i=0;i<w;i++)for(let j=0;j<h;j++)ctx.fillRect((x+i)*s,(y+j)*s,s,s)}
+function line(ctx,x1,y1,x2,y2,c,s=PS){
+  let dx=Math.abs(x2-x1),dy=Math.abs(y2-y1),sx=x1<x2?1:-1,sy=y1<y2?1:-1,err=dx-dy;
+  while(true){px(ctx,x1,y1,c,s);if(x1===x2&&y1===y2)break;let e2=2*err;if(e2>-dy){err-=dy;x1+=sx}if(e2<dx){err+=dx;y1+=sy}}
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PIXEL ART — ELA (POSE 3/4, ELEGANTE)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function drawHer(ctx, ox, oy, s=PS, marble=false) {
+  const P = marble ? null : PAL_HER;
+  const M = PAL_MARBLE;
+
+  // Cores baseadas no modo
+  const hair1 = marble ? M.dd : P.hair1;
+  const hair2 = marble ? M.d : P.hair2;
+  const hair3 = marble ? M.m : P.hair3;
+  const skin = marble ? M.l : P.skin;
+  const skinL = marble ? M.s : P.skinL;
+  const skinD = marble ? M.m : P.skinD;
+  const skinH = marble ? '#f0ece0' : P.skinH;
+  const top = marble ? M.d : P.top;
+  const topH = marble ? M.dd : P.topH;
+  const gold = marble ? M.s : P.gold;
+  const goldL = marble ? M.l : P.goldL;
+  const skirt = marble ? M.m : P.skirt;
+  const skirtL = marble ? M.h : P.skirtL;
+  const skirtD = marble ? M.dd : P.skirtD;
+  const skirtH = marble ? M.s : P.skirtH;
+  const blue = marble ? M.h : P.blue;
+  const glass = marble ? M.dd : P.glass;
+  const lens = marble ? M.d+'80' : P.lens;
+  const eyeW = marble ? '#f8f4f0' : P.eyeW;
+  const pupil = marble ? M.dd : P.pupil;
+  const lip = marble ? M.m : P.lip;
+
+  const X = ox, Y = oy;
+
+  // ── CABELO (topo da cabeça) ──
+  // Cabelo longo, liso, preto — cai pelos ombros
+  // Topo do cabelo
+  rect(ctx, X+8, Y+0, 10, 1, hair1, s);
+  rect(ctx, X+7, Y+1, 12, 1, hair1, s);
+  rect(ctx, X+6, Y+2, 14, 1, hair1, s);
+  rect(ctx, X+5, Y+3, 16, 1, hair2, s);
+  rect(ctx, X+5, Y+4, 17, 1, hair1, s);
+  rect(ctx, X+5, Y+5, 17, 1, hair1, s);
+
+  // Laterais do cabelo emoldurando o rosto
+  rect(ctx, X+5, Y+6, 4, 1, hair1, s);
+  rect(ctx, X+17, Y+6, 5, 1, hair1, s);
+  rect(ctx, X+5, Y+7, 3, 1, hair1, s);
+  rect(ctx, X+18, Y+7, 4, 1, hair1, s);
+  rect(ctx, X+5, Y+8, 3, 1, hair1, s);
+  rect(ctx, X+19, Y+8, 3, 1, hair1, s);
+  rect(ctx, X+5, Y+9, 2, 1, hair1, s);
+  rect(ctx, X+19, Y+9, 3, 1, hair1, s);
+  rect(ctx, X+5, Y+10, 2, 1, hair2, s);
+  rect(ctx, X+20, Y+10, 2, 1, hair1, s);
+  rect(ctx, X+5, Y+11, 2, 1, hair1, s);
+  rect(ctx, X+20, Y+11, 2, 1, hair1, s);
+  rect(ctx, X+5, Y+12, 2, 1, hair2, s);
+  rect(ctx, X+20, Y+12, 2, 1, hair2, s);
+
+  // ── ROSTO (pele morena) ──
+  rect(ctx, X+9, Y+6, 8, 1, skinL, s);
+  rect(ctx, X+8, Y+7, 10, 1, skin, s);
+  rect(ctx, X+8, Y+8, 11, 1, skin, s);
+  rect(ctx, X+8, Y+9, 11, 1, skin, s);
+  rect(ctx, X+7, Y+10, 13, 1, skin, s);
+  rect(ctx, X+7, Y+11, 13, 1, skin, s);
+  rect(ctx, X+8, Y+12, 12, 1, skin, s);
+  rect(ctx, X+9, Y+13, 10, 1, skinD, s);
+  rect(ctx, X+10, Y+14, 8, 1, skinD, s);
+
+  // Highlight na bochecha
+  px(ctx, X+10, Y+10, skinH, s);
+  px(ctx, X+17, Y+10, skinL, s);
+
+  // ── OLHOS ──
+  // Olho esquerdo
+  px(ctx, X+10, Y+8, eyeW, s); px(ctx, X+11, Y+8, pupil, s);
+  // Olho direito
+  px(ctx, X+15, Y+8, eyeW, s); px(ctx, X+16, Y+8, pupil, s);
+
+  // ── ÓCULOS (armação arredondada) ──
+  // Armação esquerda
+  px(ctx, X+9, Y+7, glass, s); px(ctx, X+12, Y+7, glass, s);
+  px(ctx, X+9, Y+9, glass, s); px(ctx, X+12, Y+9, glass, s);
+  px(ctx, X+9, Y+8, glass, s); px(ctx, X+12, Y+8, glass, s);
+  // Lente esquerda
+  px(ctx, X+10, Y+7, lens, s); px(ctx, X+11, Y+7, lens, s);
+  px(ctx, X+10, Y+9, lens, s); px(ctx, X+11, Y+9, lens, s);
+  // Ponte
+  px(ctx, X+13, Y+8, glass, s);
+  // Armação direita
+  px(ctx, X+14, Y+7, glass, s); px(ctx, X+17, Y+7, glass, s);
+  px(ctx, X+14, Y+9, glass, s); px(ctx, X+17, Y+9, glass, s);
+  px(ctx, X+14, Y+8, glass, s); px(ctx, X+17, Y+8, glass, s);
+  // Lente direita
+  px(ctx, X+15, Y+7, lens, s); px(ctx, X+16, Y+7, lens, s);
+  px(ctx, X+15, Y+9, lens, s); px(ctx, X+16, Y+9, lens, s);
+  // Hastes
+  px(ctx, X+18, Y+8, glass, s); px(ctx, X+19, Y+8, glass, s);
+  px(ctx, X+8, Y+8, glass, s);
+
+  // ── NARIZ ──
+  px(ctx, X+13, Y+10, skinD, s);
+  px(ctx, X+13, Y+11, skinD, s);
+
+  // ── BOCA ──
+  px(ctx, X+12, Y+12, lip, s);
+  px(ctx, X+13, Y+12, lip, s);
+  px(ctx, X+14, Y+12, lip, s);
+
+  // ── SOBRANCELHAS ──
+  rect(ctx, X+10, Y+6, 3, 1, hair1, s);
+  rect(ctx, X+15, Y+6, 3, 1, hair1, s);
+
+  // ── PESCOÇO ──
+  rect(ctx, X+11, Y+14, 5, 1, skin, s);
+  rect(ctx, X+11, Y+15, 5, 1, skin, s);
+
+  // Cabelo caindo atrás do pescoço e ombros
+  rect(ctx, X+5, Y+13, 2, 5, hair1, s);
+  rect(ctx, X+20, Y+13, 2, 5, hair1, s);
+  rect(ctx, X+4, Y+15, 2, 10, hair1, s);
+  rect(ctx, X+21, Y+15, 2, 10, hair2, s);
+
+  // ── OMBROS ──
+  rect(ctx, X+7, Y+16, 13, 1, skin, s);
+  rect(ctx, X+6, Y+17, 15, 1, top, s);
+
+  // ── CORSET/TOP PRETO ──
+  for (let row = 18; row <= 28; row++) {
+    let w = row < 22 ? 13 : row < 26 ? 12 : 11;
+    let startX = X + 7 + (row < 22 ? 0 : row < 26 ? 0 : 1);
+    rect(ctx, startX, Y+row, w, 1, top, s);
+    // Highlight lateral
+    px(ctx, startX, Y+row, topH, s);
+  }
+
+  // ── BOTÕES DOURADOS (fileira vertical ~5) ──
+  px(ctx, X+13, Y+19, gold, s);
+  px(ctx, X+13, Y+21, gold, s);
+  px(ctx, X+13, Y+23, gold, s);
+  px(ctx, X+13, Y+25, gold, s);
+  px(ctx, X+13, Y+27, gold, s);
+  // Brilho dos botões
+  px(ctx, X+14, Y+19, goldL, s);
+  px(ctx, X+14, Y+21, goldL, s);
+  px(ctx, X+14, Y+23, goldL, s);
+  px(ctx, X+14, Y+25, goldL, s);
+  px(ctx, X+14, Y+27, goldL, s);
+
+  // ── BRAÇO ESQUERDO (com pulseiras) ──
+  // Braço sai do ombro esquerdo, levemente afastado
+  rect(ctx, X+5, Y+18, 2, 2, skin, s);
+  rect(ctx, X+4, Y+20, 2, 3, skin, s);
+  rect(ctx, X+3, Y+23, 2, 3, skin, s);
+  rect(ctx, X+3, Y+26, 2, 2, skinL, s);
+  // Pulseira dourada
+  rect(ctx, X+3, Y+28, 2, 1, gold, s);
+  // Pulseira azul
+  rect(ctx, X+3, Y+29, 2, 1, blue, s);
+  rect(ctx, X+3, Y+30, 2, 1, blue, s);
+  // Mão
+  rect(ctx, X+3, Y+31, 2, 2, skin, s);
+  px(ctx, X+2, Y+32, skin, s);
+
+  // ── BRAÇO DIREITO ──
+  rect(ctx, X+20, Y+18, 2, 2, skin, s);
+  rect(ctx, X+21, Y+20, 2, 3, skin, s);
+  rect(ctx, X+21, Y+23, 2, 3, skin, s);
+  rect(ctx, X+21, Y+26, 2, 3, skinL, s);
+  // Mão
+  rect(ctx, X+21, Y+29, 2, 2, skin, s);
+
+  // ── SAIA MARROM (midi, textura) ──
+  for (let row = 29; row <= 48; row++) {
+    let expand = Math.floor((row - 29) * 0.4);
+    let w = 12 + expand;
+    let startX = X + 7 - Math.floor(expand / 2);
+    // Base da saia
+    let c = (row % 3 === 0) ? skirtL : (row % 3 === 1) ? skirt : skirtD;
+    rect(ctx, startX, Y+row, w, 1, c, s);
+    // Textura desgastada/esmaecida na parte inferior
+    if (row > 42) {
+      for (let i = 0; i < w; i += 3) {
+        if ((row + i) % 5 === 0) px(ctx, startX + i, Y+row, skirtH, s);
+        if ((row + i) % 7 === 0) px(ctx, startX + i, Y+row, skirtD, s);
+      }
+    }
+    // Dobra/prega central
+    px(ctx, X+13, Y+row, skirtD, s);
+  }
+
+  // ── PÉS ──
+  rect(ctx, X+7, Y+49, 5, 2, hair1, s);
+  rect(ctx, X+14, Y+49, 5, 2, hair1, s);
+
+  // Cabelo longo descendo pelas costas (lado direito da silhueta 3/4)
+  for (let row = 18; row <= 35; row++) {
+    px(ctx, X+22, Y+row, hair1, s);
+    if (row < 28) px(ctx, X+23, Y+row, hair2, s);
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PIXEL ART — MICHELANGELO
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function drawMichelangelo(ctx, ox, oy, s=PS) {
+  const P = PAL_MICH;
+  const X = ox, Y = oy;
+
+  // ── BOINA ──
+  rect(ctx, X+4, Y+0, 8, 1, P.beret, s);
+  rect(ctx, X+3, Y+1, 10, 2, P.beret, s);
+  rect(ctx, X+2, Y+3, 12, 1, P.beretL, s);
+
+  // ── CABEÇA ──
+  rect(ctx, X+5, Y+4, 7, 1, P.skin, s);
+  rect(ctx, X+4, Y+5, 8, 1, P.skin, s);
+  rect(ctx, X+4, Y+6, 8, 1, P.skin, s);
+  // Olhos
+  px(ctx, X+6, Y+5, '#1a1a1a', s);
+  px(ctx, X+9, Y+5, '#1a1a1a', s);
+  // Nariz
+  px(ctx, X+8, Y+6, P.skinD, s);
+  // Sobrancelhas
+  px(ctx, X+6, Y+4, '#aaa', s); px(ctx, X+9, Y+4, '#aaa', s);
+
+  // ── BARBA ──
+  rect(ctx, X+4, Y+7, 9, 1, P.beard, s);
+  rect(ctx, X+5, Y+8, 8, 1, P.beard, s);
+  rect(ctx, X+5, Y+9, 7, 1, P.beardD, s);
+  rect(ctx, X+6, Y+10, 5, 1, P.beard, s);
+  rect(ctx, X+7, Y+11, 3, 1, P.beardD, s);
+
+  // Cabelo lateral
+  rect(ctx, X+3, Y+4, 1, 4, P.hair, s);
+  rect(ctx, X+12, Y+4, 1, 4, P.hair, s);
+
+  // ── PESCOÇO ──
+  rect(ctx, X+7, Y+12, 3, 1, P.skin, s);
+
+  // ── TÚNICA MARROM-AVERMELHADA ──
+  rect(ctx, X+4, Y+13, 9, 1, P.tunic, s);
+  for (let row = 14; row <= 35; row++) {
+    let w = row < 20 ? 11 : row < 28 ? 12 : 13;
+    let sx = X + 3 + (row < 20 ? 0 : row < 28 ? -1 : -1);
+    rect(ctx, sx, Y+row, w, 1, (row%2===0) ? P.tunic : P.tunicL, s);
+  }
+
+  // ── AVENTAL ──
+  for (let row = 16; row <= 32; row++) {
+    rect(ctx, X+6, Y+row, 5, 1, (row%2===0) ? P.apron : P.apronL, s);
+  }
+
+  // ── BRAÇO ESQUERDO (martelo) ──
+  rect(ctx, X+2, Y+14, 2, 2, P.tunicD, s);
+  rect(ctx, X+1, Y+16, 2, 4, P.tunicD, s);
+  rect(ctx, X+0, Y+20, 2, 2, P.skin, s);
+  // Martelo
+  rect(ctx, X-1, Y+19, 1, 5, P.tool, s);
+  rect(ctx, X-3, Y+18, 3, 2, P.toolD, s);
+
+  // ── BRAÇO DIREITO (cinzel) ──
+  rect(ctx, X+14, Y+14, 2, 2, P.tunicD, s);
+  rect(ctx, X+15, Y+16, 2, 4, P.tunicD, s);
+  rect(ctx, X+16, Y+20, 2, 2, P.skin, s);
+  // Cinzel
+  rect(ctx, X+17, Y+20, 1, 4, P.tool, s);
+  px(ctx, X+17, Y+24, P.toolD, s);
+
+  // ── PÉS ──
+  rect(ctx, X+5, Y+36, 3, 1, '#3a2a1a', s);
+  rect(ctx, X+9, Y+36, 3, 1, '#3a2a1a', s);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// BLOCO DE MÁRMORE BRUTO
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function drawMarbleBlock(ctx, ox, oy, s=PS) {
+  for (let row = 0; row < 50; row++) {
+    for (let col = 0; col < 24; col++) {
+      let noise = ((row*7+col*13)%5);
+      let colors = ['#e8e4dc','#d8d4cc','#c8c4b8','#ddd8d0','#b8b4a8'];
+      px(ctx, ox+col, oy+row, colors[noise], s);
+    }
+  }
+  // Bordas/arestas
+  for (let row = 0; row < 50; row++) {
+    px(ctx, ox, oy+row, '#a8a4a0', s);
+    px(ctx, ox+23, oy+row, '#b0aca0', s);
+  }
+  for (let col = 0; col < 24; col++) {
+    px(ctx, ox+col, oy, '#f0ece4', s);
+    px(ctx, ox+col, oy+49, '#a0a098', s);
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// COLUNAS GREGAS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function drawColumn(ctx, ox, oy, h, s=PS) {
+  // Capitel
+  rect(ctx, ox-1, oy, 6, 2, '#d8d0c0', s);
+  rect(ctx, ox-2, oy+2, 8, 1, '#c8c0b0', s);
+  // Fuste
+  for (let row = 3; row < h-2; row++) {
+    rect(ctx, ox, oy+row, 4, 1, (row%4===0)?'#c0b8a8':'#d0c8b8', s);
+    px(ctx, ox, oy+row, '#b8b0a0', s);
+    px(ctx, ox+3, oy+row, '#e0d8c8', s);
+  }
+  // Base
+  rect(ctx, ox-1, oy+h-2, 6, 1, '#c8c0b0', s);
+  rect(ctx, ox-2, oy+h-1, 8, 1, '#b8b0a0', s);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PARTÍCULAS DE MÁRMORE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let particles = [];
+function spawnChiselParticles(x, y, count=8) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random()-0.5)*4,
+      vy: -Math.random()*3 - 1,
+      life: 1,
+      size: Math.random()*3+1,
+      color: ['#e8e4dc','#d8d4cc','#c8c4b8','#f0ece4'][Math.floor(Math.random()*4)]
+    });
+  }
+}
+function updateParticles(ctx) {
+  for (let i = particles.length-1; i >= 0; i--) {
+    let p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.15;
+    p.life -= 0.02;
+    if (p.life <= 0) { particles.splice(i,1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PARTÍCULAS DOURADAS (final)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let goldParticles = [];
+function spawnGoldBurst(cx, cy, count=60) {
+  for (let i = 0; i < count; i++) {
+    let angle = Math.random()*Math.PI*2;
+    let speed = Math.random()*4+1;
+    goldParticles.push({
+      x:cx, y:cy,
+      vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+      life:1, size:Math.random()*4+1,
+      color:['#d4af37','#f0d060','#e8c84a','#fff8d0'][Math.floor(Math.random()*4)]
+    });
+  }
+}
+function updateGoldParticles(ctx) {
+  for (let i = goldParticles.length-1; i >= 0; i--) {
+    let p = goldParticles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.05; p.vx *= 0.99;
+    p.life -= 0.008;
+    if (p.life <= 0) { goldParticles.splice(i,1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x-p.size/2, p.y-p.size/2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// EFEITO DE DIGITAÇÃO
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function typeText(element, text, speed=55, onDone=null) {
+  let i = 0;
+  element.innerHTML = '<span class="cursor"></span>';
+  const scroll = document.getElementById('speechScroll');
+  let userScrolledUp = false;
+
+  // Detecta se o usuário rolou manualmente para cima
+  scroll.addEventListener('scroll', function() {
+    const atBottom = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 40;
+    userScrolledUp = !atBottom;
+  }, {passive:true});
+
+  function tick() {
+    if (i < text.length) {
+      let char = text[i];
+      let cursor = element.querySelector('.cursor');
+      let span = document.createTextNode(char);
+      element.insertBefore(span, cursor);
+      i++;
+      // Auto-scroll suave — só se o usuário não rolou pra cima
+      if (!userScrolledUp) {
+        scroll.scrollTo({top: scroll.scrollHeight, behavior: 'smooth'});
+      }
+      // Velocidade: mais lento em quebras de linha, ritmo confortável de leitura
+      let delay = speed;
+      if (char === '\n') delay = speed * 5;
+      else if (char === '.' || char === '!' || char === '?') delay = speed * 3;
+      else if (char === ',' || char === ';' || char === ':') delay = speed * 2;
+      else if (char === '—' || char === '…') delay = speed * 2.5;
+      setTimeout(tick, delay);
+    } else {
+      let cursor = element.querySelector('.cursor');
+      if(cursor) cursor.remove();
+      if(onDone) onDone();
+    }
+  }
+  tick();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TEXTO DO MICHELANGELO
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const SPEECH_TEXT = `"Toda pedra tem uma estátua dentro dela, e é tarefa do escultor descobri-la."
+
+Sou Michelangelo di Lodovico Buonarroti Simoni. Esculpi o David, pintei o teto da Capela Sistina, e moldei o Pietà.
+
+Mas hoje... hoje recebi uma encomenda diferente.
+
+Alguém me trouxe um bloco de mármore raro  (disse que dentro dele vive a mulher mais extraordinária que já conheceu.)
+
+Me descreveu seus olhos sendo tipo... inteligentes, atentos ( bem cativantes ) cheios de brilho por trás de óculos elegantes. Disse que ela enxerga o mundo de um jeito que poucos conseguem.
+
+Falou-me de sua postura também.  firme, confiante, apesar do mundo sempre tentar contra ela, tentando abalar de alguma forma. Como se o mundo inteiro pudesse tremer e ela permaneceria de pé, inabalável.
+
+Descreveu seu cabelo longo e negro, que cai como seda sobre os ombros e sobretudo como curvas de relevos, emoldurando um rosto que mistura uma arte sem igual em um mundo sem graça e sua delicadeza.
+
+E falou das pequenas coisas, a pulseira dourada no pulso e sua tendência de combinar até ao dourado. Tem o toque de azul que ela carrega como se fosse uma sereia abençoada pelos mares, como uma silhueta que te emcobre disso. Os botões dourados de seu corset que brilham como estrelas em noite escura.
+
+Eu já esculpi deuses e santos...
+Mas nunca recebi uma tarefa com tamanhos caprichos e dedicação.
+
+Agora preciso de você.
+
+Pegue o martelo e o cinzel. Toque no mármore. Liberte-a da pedra, pois eu preciso mostrar ao mundo essa arte em pessoa.
+
+Cada toque seu revelará mais dela
+
+Vamos. A pedra está esperando.`;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// MENSAGEM FINAL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const FINAL_MSG = `Você não é apenas uma mulher bonita.
+
+Você é uma obra-prima que nenhum artista jamais conseguiria reproduzir ou sonhar. Porque a beleza que você carrega vai além do que olhos podem ver ou mãos podem esculpir.
+
+Vai além de um rosto angelical ou formoso. Vai além de um corpo bem esculpido, pois é implicito em você a essência de um alguém que carrega fragmentos do céu, alguém que anseio por ver em patamares maiores do que espera em sua própria vida.
+Michelangelo ficaria sem palavras, pois ele teria a oportunidade de esculpir não só uma das belezas mais marcantes do mundo, mas também teria a delicadeza de sobrepor alguém tão ilustre que um dia, conquistará não só o que sonha mas como o mundo todo também.
+
+E eu fico todos os dias sem palavras por ter a chance de conviver com um alguém extraordinário.
+
+Espero que não existam dúvidas que você um dia vai chegar a patamares irrisórios e espero que hoje seja um desses dias.
+
+E espero que você consiga tudo o que sempre sonhou e um pouco mais.
+
+Você merece. Boa sorte ♥`;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CENA 0 — TELA DE ENTRADA
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+document.getElementById('scene0').addEventListener('click', function() {
+  // Inicia música
+  music = new Audio('music.mp3');
+  music.loop = true;
+  music.volume = 0.4;
+  music.play().catch(()=>{});
+
+  this.style.transition = 'opacity 1s';
+  this.style.opacity = '0';
+  setTimeout(() => {
+    this.style.display = 'none';
+    startScene1();
+  }, 1000);
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CENA 1 — ATELIÊ DO MICHELANGELO
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function startScene1() {
+  currentScene = 1;
+  const sc = document.getElementById('scene1');
+  sc.style.display = 'flex';
+  sc.style.opacity = '0';
+  setTimeout(() => { sc.style.transition = 'opacity 1s'; sc.style.opacity = '1'; }, 50);
+
+  const cv = document.getElementById('atelierCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const cw = W;
+  const ch = Math.floor(H * 0.28);
+  cv.width = cw * dpr;
+  cv.height = ch * dpr;
+  cv.style.width = cw + 'px';
+  cv.style.height = ch + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  // Fundo pedra
+  const grad = ctx.createLinearGradient(0,0,cw,ch);
+  grad.addColorStop(0,'#2a2318');
+  grad.addColorStop(1,'#1a1510');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,cw,ch);
+
+  // Chão de pedra
+  ctx.fillStyle = '#1a150e';
+  ctx.fillRect(0, ch*0.82, cw, ch*0.18);
+  for(let i=0;i<cw;i+=20){
+    ctx.fillStyle = ['#22201a','#1e1a14','#262218'][i%3];
+    ctx.fillRect(i, ch*0.82, 18, ch*0.18);
+  }
+
+  // Colunas gregas
+  const colScale = Math.max(2, Math.floor(PS * cw/400));
+  drawColumn(ctx, 2, 2, Math.floor(ch/(colScale))-2, colScale);
+  drawColumn(ctx, Math.floor(cw/colScale)-8, 2, Math.floor(ch/(colScale))-2, colScale);
+
+  // Bloco de mármore (lado direito)
+  const blockX = Math.floor(cw/PS*0.65);
+  const blockY = Math.floor(ch/PS*0.35);
+  drawMarbleBlock(ctx, blockX, blockY, PS);
+
+  // Michelangelo (animação de entrada)
+  let michX = -20;
+  const michTargetX = Math.floor(cw/PS*0.2);
+  const michY = Math.floor(ch/PS*0.4);
+
+  function animateMich() {
+    if (michX < michTargetX) {
+      // Redesenha fundo atrás do Michelangelo
+      ctx.fillStyle = '#1e1a12';
+      ctx.fillRect(0, michY*PS-PS*5, (michTargetX+20)*PS, 42*PS);
+      // Refaz chão
+      ctx.fillStyle = '#1a150e';
+      ctx.fillRect(0, ch*0.82, (michTargetX+25)*PS, ch*0.18);
+
+      michX += 2;
+      drawMichelangelo(ctx, michX, michY, PS);
+      requestAnimationFrame(animateMich);
+    } else {
+      drawMichelangelo(ctx, michTargetX, michY, PS);
+      // Inicia digitação após Michelangelo chegar
+      setTimeout(() => {
+        typeText(document.getElementById('speechText'), SPEECH_TEXT, 55, () => {
+          document.getElementById('continueBtn').style.display = 'block';
+        });
+      }, 500);
+    }
+  }
+  setTimeout(animateMich, 600);
+
+  // Botão continuar
+  document.getElementById('continueBtn').addEventListener('click', () => {
+    sc.style.transition = 'opacity 0.8s';
+    sc.style.opacity = '0';
+    setTimeout(() => { sc.style.display = 'none'; startScene2(); }, 800);
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CENA 2 — ESCULTURA (INTERAÇÃO PRINCIPAL)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let sculptProgress = 0;
+const SCULPT_TOTAL = 40; // toques necessários
+
+function startScene2() {
+  currentScene = 2;
+  const sc = document.getElementById('scene2');
+  sc.style.display = 'flex';
+  sc.style.opacity = '0';
+  setTimeout(() => { sc.style.transition = 'opacity 1s'; sc.style.opacity = '1'; }, 50);
+
+  const cv = document.getElementById('sculptCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const size = Math.min(W, H * 0.75);
+  cv.width = size * dpr;
+  cv.height = size * dpr;
+  cv.style.width = size + 'px';
+  cv.style.height = size + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  // Escala do pixel art para caber na tela
+  const artScale = Math.max(3, Math.floor(size / 85));
+
+  // Matriz de revelação — cada pixel da estátua tem chance de aparecer baseado no progresso
+  let revealMap = [];
+  for (let i = 0; i < 60; i++) {
+    revealMap[i] = [];
+    for (let j = 0; j < 30; j++) {
+      revealMap[i][j] = Math.random() * SCULPT_TOTAL;
+    }
+  }
+
+  function renderSculpt() {
+    ctx.clearRect(0, 0, size, size);
+
+    // Fundo
+    const grad = ctx.createLinearGradient(0,0,size,size);
+    grad.addColorStop(0,'#1a1510');
+    grad.addColorStop(1,'#0e0b08');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Posição central
+    const cx = Math.floor(size/(artScale*2)) - 12;
+    const cy = Math.floor(size/(artScale*2)) - 28;
+
+    // Desenha bloco de mármore (diminui conforme progresso)
+    if (sculptProgress < SCULPT_TOTAL) {
+      // Bloco vai sumindo: só pixels que ainda não foram "esculpidos"
+      for (let row = 0; row < 55; row++) {
+        for (let col = 0; col < 26; col++) {
+          // Calcula se este pixel do bloco já foi removido
+          let threshold = revealMap[row] ? (revealMap[row][col] || SCULPT_TOTAL) : SCULPT_TOTAL;
+          if (sculptProgress < threshold) {
+            let noise = ((row*7+col*13)%5);
+            let colors = ['#e8e4dc','#d8d4cc','#c8c4b8','#ddd8d0','#b8b4a8'];
+            ctx.fillStyle = colors[noise];
+            ctx.fillRect((cx+col)*artScale, (cy+row)*artScale, artScale, artScale);
+          }
+        }
+      }
+    }
+
+    // Desenha estátua (mármore) progressivamente
+    if (sculptProgress > 0) {
+      // Salva o estado e aplica clipping progressivo
+      ctx.save();
+      // Desenho da estátua — revela de baixo para cima + por partes
+      let revealRatio = sculptProgress / SCULPT_TOTAL;
+
+      // Cria offscreen canvas para a estátua
+      const offCv = document.createElement('canvas');
+      offCv.width = 30 * artScale;
+      offCv.height = 55 * artScale;
+      const offCtx = offCv.getContext('2d');
+      drawHer(offCtx, 2, 2, artScale, true);
+
+      // Aplica máscara baseada no progresso
+      ctx.globalAlpha = Math.min(1, revealRatio * 1.5);
+      // Revela progressivamente (pixel a pixel)
+      for (let row = 0; row < 55; row++) {
+        for (let col = 0; col < 28; col++) {
+          let threshold = revealMap[row] ? (revealMap[row][col] || SCULPT_TOTAL) : SCULPT_TOTAL;
+          if (sculptProgress >= threshold) {
+            // Copia pixel da estátua
+            ctx.drawImage(offCv,
+              col*artScale, row*artScale, artScale, artScale,
+              (cx+col)*artScale, (cy+row)*artScale, artScale, artScale
+            );
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    // Partículas
+    updateParticles(ctx);
+
+    // Pedestal
+    const pedW = 30 * artScale;
+    const pedX = cx * artScale - artScale;
+    const pedY = (cy + 51) * artScale;
+    ctx.fillStyle = '#a8a4a0';
+    ctx.fillRect(pedX, pedY, pedW, artScale*3);
+    ctx.fillStyle = '#888480';
+    ctx.fillRect(pedX - artScale, pedY + artScale*3, pedW + artScale*2, artScale*2);
+
+    requestAnimationFrame(renderSculpt);
+  }
+  renderSculpt();
+
+  // Interação de toque/clique para esculpir
+  function handleSculpt(e) {
+    if (sculptProgress >= SCULPT_TOTAL) return;
+    e.preventDefault();
+
+    sculptProgress++;
+    document.getElementById('progressFill').style.width = (sculptProgress/SCULPT_TOTAL*100)+'%';
+
+    // Posição do toque para partículas
+    let rect = cv.getBoundingClientRect();
+    let tx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    let ty = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+    spawnChiselParticles(tx, ty, 12);
+
+    // Vibração háptica (se disponível)
+    if (navigator.vibrate) navigator.vibrate(30);
+
+    // Som de cinzel via Web Audio
+    playChiselSound();
+
+    if (sculptProgress >= SCULPT_TOTAL) {
+      setTimeout(() => {
+        document.getElementById('chiselHint').textContent = '✦ obra-prima revelada ✦';
+        setTimeout(() => {
+          sc.style.transition = 'opacity 1s';
+          sc.style.opacity = '0';
+          setTimeout(() => { sc.style.display = 'none'; startScene3(); }, 1000);
+        }, 1500);
+      }, 500);
+    }
+  }
+
+  cv.addEventListener('touchstart', handleSculpt, {passive:false});
+  cv.addEventListener('click', handleSculpt);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// SOM DE CINZEL (Web Audio)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let audioCtx = null;
+function playChiselSound() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(800 + Math.random()*400, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.08);
+  gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.1);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CENA 3 — REVELAÇÃO + TROFÉU
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function startScene3() {
+  currentScene = 3;
+  if (music) music.volume = 0.6;
+
+  const sc = document.getElementById('scene3');
+  sc.style.display = 'flex';
+  sc.style.opacity = '0';
+  setTimeout(() => { sc.style.transition = 'opacity 1.5s'; sc.style.opacity = '1'; }, 50);
+
+  const cv = document.getElementById('revealCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr;
+  cv.height = H * dpr;
+  cv.style.width = W + 'px';
+  cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const artScale = Math.max(4, Math.floor(Math.min(W,H) / 70));
+  const herX = Math.floor(W/(artScale*2)) - 12;
+  const herY = Math.floor(H/(artScale*2)) - 20;
+
+  let glowIntensity = 0;
+  let showTrophy = false;
+  let trophyY = 0;
+  let phase = 0; // 0=glow crescente, 1=cor aparece, 2=troféu desce, 3=explosão
+  let timer = 0;
+  let colorAlpha = 0;
+  let burstDone = false;
+
+  function renderReveal() {
+    timer++;
+    ctx.clearRect(0,0,W,H);
+
+    // Fundo escuro com glow
+    ctx.fillStyle = '#080604';
+    ctx.fillRect(0,0,W,H);
+
+    // Glow atrás da estátua
+    if (glowIntensity > 0) {
+      let grd = ctx.createRadialGradient(W/2, H*0.45, 10, W/2, H*0.45, W*0.5);
+      grd.addColorStop(0, `rgba(212,175,55,${glowIntensity*0.3})`);
+      grd.addColorStop(1, 'rgba(212,175,55,0)');
+      ctx.fillStyle = grd;
+      ctx.fillRect(0,0,W,H);
+    }
+
+    // Pedestal
+    const pedW = 32 * artScale;
+    const pedX = W/2 - pedW/2;
+    const pedY = (herY + 51) * artScale;
+    ctx.fillStyle = '#a8a4a0';
+    ctx.fillRect(pedX, pedY, pedW, artScale*3);
+    ctx.fillStyle = '#888480';
+    ctx.fillRect(pedX - artScale*2, pedY + artScale*3, pedW + artScale*4, artScale*2);
+
+    // Estátua em mármore
+    drawHer(ctx, herX, herY, artScale, true);
+
+    // Overlay colorido que aparece gradualmente
+    if (colorAlpha > 0) {
+      ctx.globalAlpha = colorAlpha;
+      drawHer(ctx, herX, herY, artScale, false);
+      ctx.globalAlpha = 1;
+    }
+
+    // Troféu/coroa dourada acima da cabeça
+    if (showTrophy) {
+      const tx = herX + 10;
+      const ty = herY - 8 + trophyY;
+      // Coroa dourada
+      ctx.fillStyle = '#d4af37';
+      // Base da coroa
+      for(let i=0;i<8;i++) px(ctx, tx+i-1, ty+3, '#d4af37', artScale);
+      for(let i=0;i<8;i++) px(ctx, tx+i-1, ty+4, '#b8942a', artScale);
+      // Pontas da coroa
+      px(ctx, tx, ty, '#f0d060', artScale);
+      px(ctx, tx+3, ty, '#f0d060', artScale);
+      px(ctx, tx+6, ty, '#f0d060', artScale);
+      px(ctx, tx, ty+1, '#d4af37', artScale);
+      px(ctx, tx+3, ty+1, '#d4af37', artScale);
+      px(ctx, tx+6, ty+1, '#d4af37', artScale);
+      for(let i=0;i<7;i++) px(ctx, tx+i, ty+2, '#d4af37', artScale);
+      // Joia
+      px(ctx, tx+3, ty+3, '#ff4444', artScale);
+    }
+
+    // Fases da animação
+    if (phase === 0) {
+      glowIntensity = Math.min(1, glowIntensity + 0.008);
+      if (timer > 90) { phase = 1; timer = 0; }
+    } else if (phase === 1) {
+      colorAlpha = Math.min(1, colorAlpha + 0.01);
+      if (timer > 120) { phase = 2; timer = 0; showTrophy = true; trophyY = -15; }
+    } else if (phase === 2) {
+      trophyY = Math.min(0, trophyY + 0.3);
+      if (trophyY >= 0 && !burstDone) {
+        burstDone = true;
+        const cx = (herX + 13) * artScale;
+        const cy = (herY - 5) * artScale;
+        spawnGoldBurst(cx, cy, 80);
+        setTimeout(() => { phase = 3; timer = 0; }, 100);
+      }
+    } else if (phase === 3) {
+      if (timer > 180) {
+        sc.style.transition = 'opacity 1.5s';
+        sc.style.opacity = '0';
+        setTimeout(() => { sc.style.display = 'none'; startScene4(); }, 1500);
+        return;
+      }
+    }
+
+    updateGoldParticles(ctx);
+    requestAnimationFrame(renderReveal);
+  }
+  renderReveal();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CENA 4 — TELA FINAL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function startScene4() {
+  currentScene = 4;
+  if (music) music.volume = 0.3;
+
+  const sc = document.getElementById('scene4');
+  sc.style.display = 'flex';
+  sc.style.opacity = '0';
+  setTimeout(() => { sc.style.transition = 'opacity 2s'; sc.style.opacity = '1'; }, 50);
+
+  // Partículas flutuantes douradas
+  const cv = document.getElementById('finaleParticles');
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W+'px'; cv.style.height = H+'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  let floaters = [];
+  for (let i = 0; i < 40; i++) {
+    floaters.push({
+      x: Math.random()*W, y: Math.random()*H,
+      vy: -Math.random()*0.5-0.2,
+      size: Math.random()*3+1,
+      alpha: Math.random()*0.4+0.1,
+      color: ['#d4af37','#e8c84a','#c49a2a'][Math.floor(Math.random()*3)]
+    });
+  }
+
+  function animateFloaters() {
+    ctx.clearRect(0,0,W,H);
+    for (let f of floaters) {
+      f.y += f.vy;
+      f.x += Math.sin(f.y*0.02)*0.3;
+      if (f.y < -10) { f.y = H+10; f.x = Math.random()*W; }
+      ctx.globalAlpha = f.alpha;
+      ctx.fillStyle = f.color;
+      ctx.fillRect(f.x, f.y, f.size, f.size);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(animateFloaters);
+  }
+  animateFloaters();
+
+  // Digitação da mensagem final
+  const msgEl = sc.querySelector('.msg');
+  setTimeout(() => {
+    typeWriter(msgEl, FINAL_MSG, 40);
+  }, 1500);
+}
+
+// Digitação simples para a cena final
+function typeWriter(el, text, speed) {
+  let i = 0;
+  el.textContent = '';
+  function tick() {
+    if (i < text.length) {
+      el.textContent += text[i];
+      i++;
+      setTimeout(tick, text[i-1] === '\n' ? speed*3 : speed);
+    }
+  }
+  tick();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PREVINE SCROLL INDESEJADO NO SAFARI
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Previne scroll/bounce indesejado no Safari, mas permite rolar nas áreas de texto
+document.body.addEventListener('touchmove', function(e) {
+  // Permite scroll livre na legenda e na tela final
+  if (e.target.closest('#speechScroll') || e.target.closest('#speechArea') || e.target.closest('#scene4')) return;
+  e.preventDefault();
+}, {passive:false});
+
+// Garante que o speechScroll aceita touch scroll no iOS
+document.addEventListener('DOMContentLoaded', function() {
+  const ss = document.getElementById('speechScroll');
+  ss.addEventListener('touchstart', function(){}, {passive:true});
+  ss.addEventListener('touchmove', function(e){ e.stopPropagation(); }, {passive:true});
+});
+
+</script>
+</body>
+</html>
